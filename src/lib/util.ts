@@ -36,12 +36,24 @@ let determineRequestType = (source: string, destination: string): string => {
   }
 };
 
+// true if host is the whitelisted domain or one of its subdomains
+let matchesWhitelistDomain = (host: string, whitelistURL: URL): boolean => {
+  let ruleHost = whitelistURL.host.replace(/^(www\.)/, '');
+
+  // a rule without a port applies to every port
+  if (!whitelistURL.port) {
+    host = host.replace(/:\d+$/, '');
+  }
+
+  return host === ruleHost || host.endsWith('.' + ruleHost);
+};
+
 let findWhitelistRule = (rules: any, host: string, url: string): any => {
   for (var i = 0; i < rules.length; i++) {
     for (var j = 0; j < rules[i].sites.length; j++) {
       let whitelistURL = new URL((REGEX_HTTP.test(rules[i].sites[j].domain) ? '' : 'http://') + rules[i].sites[j].domain);
 
-      if (host.includes(whitelistURL.host.replace(/^(www\.)/, ''))) {
+      if (matchesWhitelistDomain(host, whitelistURL)) {
         if (!rules[i].sites[j].pattern || (rules[i].sites[j].pattern && new RegExp(rules[i].sites[j].pattern).test(url))) {
           return {
             id: rules[i].id,
